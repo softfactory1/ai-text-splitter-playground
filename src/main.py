@@ -1,6 +1,6 @@
-from src.common.router import router as root_router
-from src.llm.app import app as models_app
-from libs.extensions.app import ExtendedFastAPI
+from src.apps.common.router import router as root_router
+from src.apps.llm.app import app as models_app
+from src.libs.extensions.app import ExtendedFastAPI
 
 
 app = ExtendedFastAPI(title="AI text splitter playground")#, docs_url=None)
