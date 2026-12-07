@@ -1,10 +1,6 @@
-from typing import Annotated
+from fastapi import APIRouter, HTTPException, status
 
-from fastapi import APIRouter, HTTPException, status, Header, Cookie
-from fastapi import Depends, Response, Request
-from fastapi.openapi.docs import get_swagger_ui_html
-from starlette.responses import HTMLResponse
-
+from src.integrations.swagger_ui.depends import TAB_ID_DEPENDENCY
 from src.llm.schemas import ModelChoice
 
 
@@ -16,42 +12,15 @@ MODELS: dict[str, str] = {}  # can be store in Redis or Database
 
 
 @router.post("/model")
-def select_model(body: ModelChoice, x_tab_id: Annotated[str, Header(include_in_schema=False)]):
+def select_model(body: ModelChoice, tab_id: TAB_ID_DEPENDENCY):
     if body.model not in ALLOWED_MODELS:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Unknown model, pick one of {sorted(ALLOWED_MODELS)}")
-    MODELS[x_tab_id] = body.model
+    MODELS[tab_id] = body.model
     return {"model": body.model}
 
 
 @router.post("/chat")
-def chat(question: str,  x_tab_id: Annotated[str, Header(include_in_schema=False)]):#, ctx: dict = Depends(get_ctx),):
-    model = MODELS[x_tab_id]
+def chat(question: str,  tab_id: TAB_ID_DEPENDENCY):
+    model = MODELS[tab_id]
     # llm = init_chat_model(model) ...
     return {"model_used": model, "question": question}
-
-
-REQ_INTERCEPTOR_JS = """(req) => {
-  req.headers["X-Tab-ID"] = sessionStorage.tabId ??= crypto.randomUUID();
-  return req;
-}"""
-
-PLACEHOLDER = "__REQUEST_INTERCEPTOR__"
-
-
-@router.get("/docs", include_in_schema=False)
-def swagger_ui(request: Request) -> HTMLResponse:
-    app = request.app
-    root_path = request.scope.get("root_path", "").rstrip("/")
-
-    page = get_swagger_ui_html(
-        openapi_url=f"{root_path}{app.openapi_url}",
-        title=app.title,
-        swagger_ui_parameters={
-            **(app.swagger_ui_parameters or {}),
-            "requestInterceptor": PLACEHOLDER,  # rendered as "requestInterceptor": "__REQUEST_INTERCEPTOR__"
-        },
-    )
-
-    html = page.body.decode()
-    html = html.replace(f'"{PLACEHOLDER}"', REQ_INTERCEPTOR_JS)
-    return HTMLResponse(html)
