@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, status
 
 from src.integrations.swagger_ui.depends import TAB_ID_DEPENDENCY
-from src.llm.schemas import ModelChoice
+from src.apps.llm.schemas import ModelChoice
 
 
 router = APIRouter(prefix="", tags=["models"])

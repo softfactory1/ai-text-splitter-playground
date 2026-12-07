@@ -1,8 +1,8 @@
 from fastapi import FastAPI
 
 from src.integrations.swagger_ui.middleware import TabIDMiddleware
-from src.llm.router import router
-from src.llm.settings import Settings
+from src.apps.llm.router import router
+from src.apps.llm.settings import Settings
 
 app = FastAPI(title=Settings.TITLE, version="1.0")
 app.include_router(router)
