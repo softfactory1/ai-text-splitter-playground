@@ -1,7 +1,8 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, status, Response, Request
 
-from src.integrations.swagger_ui.depends import TAB_ID_DEPENDENCY
+from src.apps.llm.cookies import set_model_name_as_cookie, get_model_name_from_cookie
 from src.apps.llm.schemas import ModelChoice
+from src.integrations.swagger_ui.utils import set_swagger_ui_title
 
 
 router = APIRouter(prefix="", tags=["models"])
@@ -12,15 +13,16 @@ MODELS: dict[str, str] = {}  # can be store in Redis or Database
 
 
 @router.post("/model")
-def select_model(body: ModelChoice, tab_id: TAB_ID_DEPENDENCY):
+def select_model(request: Request, response: Response, body: ModelChoice):
     if body.model not in ALLOWED_MODELS:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Unknown model, pick one of {sorted(ALLOWED_MODELS)}")
-    MODELS[tab_id] = body.model
+
+    set_model_name_as_cookie(response, body.model)
+    set_swagger_ui_title(response, request.app, body.model)
     return {"model": body.model}
 
 
 @router.post("/chat")
-def chat(question: str,  tab_id: TAB_ID_DEPENDENCY):
-    model = MODELS[tab_id]
-    # llm = init_chat_model(model) ...
+def chat(request: Request, question: str):
+    model = get_model_name_from_cookie(request)
     return {"model_used": model, "question": question}
