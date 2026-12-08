@@ -18,7 +18,7 @@ def select_model(request: Request, response: Response, body: ModelChoice):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Unknown model, pick one of {sorted(ALLOWED_MODELS)}")
 
     set_model_name_as_cookie(response, body.model)
-    set_swagger_ui_title(response, request.app, body.model)
+    set_swagger_ui_title(response, f"{request.app} - {body.model}")
     return {"model": body.model}
 
 
