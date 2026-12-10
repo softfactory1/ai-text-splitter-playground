@@ -1,7 +1,9 @@
 from fastapi import APIRouter, HTTPException, status, Response, Request
 
-from src.apps.llm.cookies import set_model_name_as_cookie, get_model_name_from_cookie
-from src.apps.llm.schemas import ModelChoice
+from src.apps.llm.providers.cookies import set_provider_name_as_cookie
+from src.apps.llm.providers.enums import LLMProvider
+from apps.llm.models.cookies import set_model_name_as_cookie, get_model_name_from_cookie
+from apps.llm.models.schemas import ModelChoice
 from src.integrations.swagger_ui.utils import set_swagger_ui_title
 
 
@@ -10,6 +12,12 @@ router = APIRouter(prefix="", tags=["models"])
 ALLOWED_MODELS = {"gpt-4o-mini", "claude-sonnet-5-5"}
 
 MODELS: dict[str, str] = {}  # can be store in Redis or Database
+
+
+@router.post("/provider")
+def select_provider(response: Response, provider: LLMProvider):
+    set_provider_name_as_cookie(response, provider)
+    return {"model": provider}
 
 
 @router.post("/model")
